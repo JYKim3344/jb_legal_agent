@@ -58,19 +58,64 @@ def _vector_search(query_text: str) -> tuple[list[ResearcherChunk], float]:
     return chunks, max_similarity
 
 
+_INTENT_KEYWORDS: dict[str, list[str]] = {
+    "sto_platform_launch": ["sto", "security token", "토큰증권"],
+    "token_security":      ["token_security", "토큰 증권", "디지털증권"],
+    "fractional_investment":["fractional", "조각투자", "분산투자"],
+    "p2p_lending":         ["p2p", "온라인투자연계", "peer"],
+    "crypto_exchange":     ["crypto", "virtual asset", "가상자산", "vasp", "거래소"],
+    "private_equity":      ["private equity", "사모", "pe fund"],
+}
+
+
+def _resolve_mapping_key(intent: str) -> str | None:
+    normalized = intent.lower()
+    # exact match first
+    exact = normalized.replace(" ", "_")
+    if exact in MAPPING_RULES:
+        return exact
+    # keyword fallback
+    for key, keywords in _INTENT_KEYWORDS.items():
+        if any(kw in normalized for kw in keywords):
+            return key
+    return None
+
+
 def _get_static_chunks(intent: str) -> list[ResearcherChunk]:
-    key = intent.lower().replace(" ", "_")
-    sources = MAPPING_RULES.get(key, [])
-    return [
-        ResearcherChunk(
-            chunk_id=f"static_{src}",
-            text=f"[Static mapping — load actual content from: {src}]",
-            source=src,
-            similarity=1.0,
-            updated_at="static",
+    key = _resolve_mapping_key(intent)
+    sources = MAPPING_RULES.get(key, []) if key else []
+    collection = get_collection()
+    
+    chunks: list[ResearcherChunk] = []
+    for src in sources:
+        result = collection.get(
+            where={"source": src}
         )
-        for src in sources
-    ]
+        if result and result.get("documents") and len(result["documents"]) > 0:
+            for i, doc in enumerate(result["documents"]):
+                chunk_id = result["ids"][i]
+                metadata = result["metadatas"][i] if result.get("metadatas") else {}
+                chunks.append(
+                    ResearcherChunk(
+                        chunk_id=chunk_id,
+                        text=doc,
+                        source=src,
+                        similarity=1.0,
+                        updated_at=metadata.get("updated_at", "static"),
+                    )
+                )
+        else:
+            # Fallback if not found in ChromaDB yet
+            chunks.append(
+                ResearcherChunk(
+                    chunk_id=f"static_missing_{src}",
+                    text=f"[Static Mapping Warning: Source '{src}' content not found in database]",
+                    source=src,
+                    similarity=1.0,
+                    updated_at="missing",
+                )
+            )
+    return chunks
 
 
 def merge_chunks(
