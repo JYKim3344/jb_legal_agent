@@ -10,8 +10,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ── 1. Env check ──────────────────────────────────────────────────────────────
-required = ["ANTHROPIC_AUTH_TOKEN", "MODEL_CLARIFIER", "MODEL_ATTORNEY", "MODEL_EDITOR"]
+required = ["MODEL_CLARIFIER", "MODEL_ATTORNEY", "MODEL_EDITOR"]
 missing = [k for k in required if not os.environ.get(k)]
+if not os.environ.get("ANTHROPIC_AUTH_TOKEN") and not os.environ.get("ANTHROPIC_API_KEY"):
+    missing.append("ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY")
 if missing:
     print(f"[FAIL] Missing env vars: {missing}")
     sys.exit(1)

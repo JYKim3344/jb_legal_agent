@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import time
 
 import httpx
 
-from finance_ai.rag.ingest import ingest
+from finance_ai.rag.ingest import ingest_law_json
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,12 @@ def check_and_update(law_id: str) -> bool:
 
     logger.info("Law %s changed — re-indexing", law_id)
     _checksums[law_id] = new_checksum
-    ingest(text, source=law_id)
+    try:
+        law_data = json.loads(text)
+        ingest_law_json(law_data)
+    except Exception as e:
+        logger.error("Failed to parse and ingest law JSON for %s: %s", law_id, e)
+        return False
     return True
 
 

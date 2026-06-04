@@ -134,10 +134,12 @@ RETRIEVAL_THRESHOLD=0.35
 - GitHub private repo: https://github.com/JYKim3344/jb_legal_agent
 - `finance_ai/` 전체 스캐폴딩 완성 (schemas, config, agents 4개, rag, orchestrator, daemons, prompts, tests)
 - pytest 9/9 통과 (가드레일 5종 유닛 테스트)
-- ChromaDB Docker 실행 중 (localhost:8000), 자본시장법 682개 조문 적재 완료
 - `ANTHROPIC_AUTH_TOKEN` SDK 네이티브 처리로 수정 — Bearer 헤더 올바르게 전송
 - MAPPING_RULES 인텐트 키워드 매칭 버그 수정 (`_resolve_mapping_key` 추가)
-- **E2E 파이프라인 전체 통과**: Agent 1→4 완주, 자본시장법 제4조 인용 확인, OOD gate·면책 고지·미인용 제거 모두 정상
+- **RAG 조립식 파서 및 STO 가이드라인 적재 (Milestone 1)**: 항/호/목 구조를 조립하는 `_assemble_jomun_content` 구현으로 제4조 검색 순위 정상화. STO 가이드라인 수동 적재 완료.
+- **5대 금융 법령 벌크 인제스트 완료 (Milestone 2-1)**: 가상자산이용자보호법, 온라인투자연계금융업법(P2P), 금융소비자보호법, 특금법, 전자금융거래법의 278개 신규 청크 ChromaDB 적재 완료 (`Total count: 2484`).
+- **MAPPING_RULES 정적 매핑 확장 완료 (Milestone 2-2)**: 신규 법령의 핵심 조항(특금법 7조, 금소법 19조 등)을 각 인텐트에 바인딩 완료.
+- **E2E 테스트 시나리오 확장**: 가상자산사업자(VASP) 및 P2P 중개 플랫폼 시나리오를 e2e_test.py에 신규 추가 완료.
 
 ### 환경
 ```bash
@@ -145,26 +147,23 @@ source .venv/bin/activate
 sudo docker compose up -d              # ChromaDB (프로젝트 루트에서)
 .venv/bin/python -m pytest finance_ai/tests/ -q
 .venv/bin/python smoke_test.py         # API + Clarifier 확인
-.venv/bin/python e2e_test.py           # E2E 통합 테스트
+.venv/bin/python e2e_test.py           # E2E 통합 테스트 (로컬 쉘 권장)
 ```
 
 ### 사용 가능한 모델
 - MODEL_CLARIFIER: claude-sonnet-4-6
 - MODEL_ATTORNEY: claude-opus-4-8
 - MODEL_EDITOR: claude-sonnet-4-6
-> Haiku 계열 접근 불가 (403).
 
 ### 인증
 - `ANTHROPIC_AUTH_TOKEN` → SDK가 `Authorization: Bearer` 헤더로 자동 처리
 - `ANTHROPIC_API_KEY` → Antigravity CLI용. 두 변수 중 하나만 있으면 동작.
 
 ### TODO (우선순위 순)
-- [ ] **추가 법령 인제스트** — 가상자산이용자보호법, 온라인투자연계금융업법(P2P), 금융소비자보호법, 특금법, 전자금융거래법
-- [ ] **FSC STO 가이드라인 2024 DB 추가** — `static_missing_FSC_STO_Guidelines_2024.txt` 경고 해소
-- [ ] **핵심 조문 retrieval 검증** — 제119조·제9조·제11조·제12조가 STO 쿼리에서 잘 검색되는지 확인
-- [ ] **MAPPING_RULES 보완** — 새 법령 적재 후 매핑 추가
-- [ ] **신선도 데몬 활성화** — `daemons/freshness.py` 실제 연동 및 검증
-
+- [ ] **E2E 테스트 최종 구동 및 검증**: 로컬 쉘에서 `e2e_test.py`를 가동하여 새 법령들이 리포트에 정상 인용되는지 최종 확인.
+- [ ] **FastAPI 서빙 인터페이스 구축 (Milestone 3)**: compliance query용 FastAPI 엔드포인트 구현 및 ChromaDB 재시작 후 데이터 지속성 검증.
+- [ ] **신선도 데몬 활성화 (Milestone 4)**: `daemons/freshness.py` 실제 연동 및 실시간 검증.
+- [ ] **최종 시나리오 배포 전 검증 (Milestone 5)**: 종합 시나리오 가동 및 pre-deploy 체크리스트 검수.
 
 ---
 
