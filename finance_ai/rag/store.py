@@ -7,12 +7,14 @@ import chromadb
 _client: chromadb.ClientAPI | None = None
 COLLECTION_NAME = "finance_law"
 
+CHROMA_HOST = os.environ.get("CHROMA_HOST", "localhost")
+CHROMA_PORT = int(os.environ.get("CHROMA_PORT", "8000"))
+
 
 def _get_client() -> chromadb.ClientAPI:
     global _client
     if _client is None:
-        db_path = os.environ.get("LOCAL_DB_PATH", "./data/chromadb")
-        _client = chromadb.PersistentClient(path=db_path)
+        _client = chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)
     return _client
 
 
