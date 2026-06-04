@@ -132,38 +132,33 @@ RETRIEVAL_THRESHOLD=0.35
 - GitHub private repo: https://github.com/JYKim3344/jb_legal_agent
 - `finance_ai/` 전체 스캐폴딩 완성 (schemas, config, agents 4개, rag, orchestrator, daemons, prompts, tests)
 - pytest 9/9 통과 (가드레일 5종 유닛 테스트)
-- ChromaDB Docker 실행 중 (localhost:8000), `finance_law` collection 생성됨
-- Anthropic API 연결 확인, 스모크 테스트 통과 (OOD gate + Clarifier 동작)
+- ChromaDB Docker 실행 중 (localhost:8000), 자본시장법 682개 조문 적재 완료
+- `ANTHROPIC_AUTH_TOKEN` SDK 네이티브 처리로 수정 — Bearer 헤더 올바르게 전송
+- MAPPING_RULES 인텐트 키워드 매칭 버그 수정 (`_resolve_mapping_key` 추가)
+- **E2E 파이프라인 전체 통과**: Agent 1→4 완주, 자본시장법 제4조 인용 확인, OOD gate·면책 고지·미인용 제거 모두 정상
 
 ### 환경
 ```bash
-# venv 활성화
 source .venv/bin/activate
-
-# ChromaDB 시작 (프로젝트 루트에서)
-sudo docker compose up -d
-
-# 테스트
+sudo docker compose up -d              # ChromaDB (프로젝트 루트에서)
 .venv/bin/python -m pytest finance_ai/tests/ -q
-
-# 스모크 테스트 (API + Clarifier)
-.venv/bin/python smoke_test.py
+.venv/bin/python smoke_test.py         # API + Clarifier 확인
+.venv/bin/python e2e_test.py           # E2E 통합 테스트
 ```
 
-### 사용 가능한 모델 (현재 API 키 기준)
-| 역할 | 모델 |
-|------|------|
-| MODEL_CLARIFIER | claude-sonnet-4-6 |
-| MODEL_ATTORNEY | claude-opus-4-8 |
-| MODEL_EDITOR | claude-sonnet-4-6 |
-> Haiku 계열은 이 키로 접근 불가 (403).
+### 사용 가능한 모델
+- MODEL_CLARIFIER: claude-sonnet-4-6
+- MODEL_ATTORNEY: claude-opus-4-8
+- MODEL_EDITOR: claude-sonnet-4-6
+> Haiku 계열 접근 불가 (403).
 
----
+### 인증
+- `ANTHROPIC_AUTH_TOKEN` → SDK가 `Authorization: Bearer` 헤더로 자동 처리
+- `ANTHROPIC_API_KEY` → Antigravity CLI용. 두 변수 중 하나만 있으면 동작.
 
-## 10. TODO (우선순위 순)
-
-- [ ] **법령 문서 인제스트** — 자본시장법 등 실제 텍스트를 chunk → bge-m3 embed → ChromaDB index (`rag/ingest.py` 활용)
-- [ ] **국가법령정보센터 API 연동** — 법령 자동 수집 (LAW_API_KEY 발급 필요, `.env`의 `LAW_API_KEY` 항목)
-- [ ] **MAPPING_RULES 실데이터 채우기** — `rag/mapping.py`의 placeholder 텍스트 → 실제 조문 텍스트
-- [ ] **신선도 데몬 활성화** — `daemons/freshness.py` 실제 연동
-- [ ] **엔드-투-엔드 파이프라인 테스트** — Agent 1→2→3→4 실제 실행 및 결과 검증
+### TODO (우선순위 순)
+- [ ] **추가 법령 인제스트** — 가상자산이용자보호법, 온라인투자연계금융업법(P2P), 금융소비자보호법, 특금법, 전자금융거래법
+- [ ] **FSC STO 가이드라인 2024 DB 추가** — `static_missing_FSC_STO_Guidelines_2024.txt` 경고 해소
+- [ ] **핵심 조문 retrieval 검증** — 제119조·제9조·제11조·제12조가 STO 쿼리에서 잘 검색되는지 확인
+- [ ] **MAPPING_RULES 보완** — 새 법령 적재 후 매핑 추가
+- [ ] **신선도 데몬 활성화** — `daemons/freshness.py` 실제 연동 및 검증
