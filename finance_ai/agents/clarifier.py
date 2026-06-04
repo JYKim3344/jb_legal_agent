@@ -3,19 +3,16 @@ from __future__ import annotations
 import json
 import re
 
-import anthropic
-
+from finance_ai.config.client import get_client
 from finance_ai.config.models import MODEL_CLARIFIER
 from finance_ai.prompts import load as load_prompt
 from finance_ai.schemas import ClarifierOutput, Facts, OOD_REFUSAL
-
-_client = anthropic.Anthropic()
 
 OOD_CONFIDENCE_THRESHOLD = 0.8
 
 
 def run(query: str) -> ClarifierOutput | str:
-    response = _client.messages.create(
+    response = get_client().messages.create(
         model=MODEL_CLARIFIER,
         max_tokens=1024,
         system=load_prompt("clarifier_system.txt"),

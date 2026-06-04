@@ -22,8 +22,8 @@ def _make_clarifier_response(text: str) -> MagicMock:
 
 def test_ood_gate_fires_on_low_confidence():
     payload = '{"intent_classified":"divorce","financial_intent_confidence":0.2,"facts":{"asset_type":"","cash_flow":"","license_state":""},"is_complete":true,"follow_up_question":null}'
-    with patch("finance_ai.agents.clarifier._client") as mock_client:
-        mock_client.messages.create.return_value = _make_clarifier_response(payload)
+    with patch("finance_ai.agents.clarifier.get_client") as mock_get:
+        mock_get.return_value.messages.create.return_value = _make_clarifier_response(payload)
         from finance_ai.agents import clarifier
         result = clarifier.run("이혼 소송에서 재산 분할은 어떻게 하나요?")
     assert result == OOD_REFUSAL
@@ -31,8 +31,8 @@ def test_ood_gate_fires_on_low_confidence():
 
 def test_ood_gate_passes_on_high_confidence():
     payload = '{"intent_classified":"STO_Platform_Launch","financial_intent_confidence":0.94,"facts":{"asset_type":"Real_Estate_Fractional_Ownership","cash_flow":"Third_party_trust","license_state":"None"},"is_complete":true,"follow_up_question":null}'
-    with patch("finance_ai.agents.clarifier._client") as mock_client:
-        mock_client.messages.create.return_value = _make_clarifier_response(payload)
+    with patch("finance_ai.agents.clarifier.get_client") as mock_get:
+        mock_get.return_value.messages.create.return_value = _make_clarifier_response(payload)
         from finance_ai.agents import clarifier
         result = clarifier.run("부동산 조각 투자 플랫폼 런칭 시 필요한 금융 규제는?")
     assert isinstance(result, ClarifierOutput)
@@ -139,8 +139,8 @@ def test_disclaimer_always_injected():
     mock_response = MagicMock()
     mock_response.content = [MagicMock(text="## Compliance Report\n\nSome content.")]
 
-    with patch("finance_ai.agents.editor._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+    with patch("finance_ai.agents.editor.get_client") as mock_get:
+        mock_get.return_value.messages.create.return_value = mock_response
         from finance_ai.agents import editor
         result = editor.run(attorney_out)
 

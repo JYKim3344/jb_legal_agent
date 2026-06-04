@@ -2,13 +2,10 @@ from __future__ import annotations
 
 import re
 
-import anthropic
-
+from finance_ai.config.client import get_client
 from finance_ai.config.models import MODEL_ATTORNEY
 from finance_ai.prompts import load as load_prompt
 from finance_ai.schemas import AttorneyOutput, ClarifierOutput, ResearcherOutput
-
-_client = anthropic.Anthropic()
 
 _CITATION_RE = re.compile(r"\[[\w\s/|_\-\.]+\]")
 
@@ -22,7 +19,7 @@ def run(clarifier_output: ClarifierOutput, researcher_output: ResearcherOutput) 
         f"## Business Facts\n{clarifier_output.model_dump_json(indent=2)}"
     )
 
-    response = _client.messages.create(
+    response = get_client().messages.create(
         model=MODEL_ATTORNEY,
         max_tokens=4096,
         system=load_prompt("attorney_system.txt"),
