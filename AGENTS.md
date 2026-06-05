@@ -126,18 +126,22 @@ RETRIEVAL_THRESHOLD=0.35
 
 ---
 
-## 9. CURRENT STATUS (2026-06-04)
+## 9. CURRENT STATUS (2026-06-05)
 
 ### 완료
 - GitHub private repo: https://github.com/JYKim3344/jb_legal_agent
-- `finance_ai/` 전체 스캐폴딩 완성 (schemas, config, agents 4개, rag, orchestrator, daemons, prompts, tests)
+- `finance_ai/` 전체 스캐폴딩 완성
 - pytest 9/9 통과 (가드레일 5종 유닛 테스트)
-- `ANTHROPIC_AUTH_TOKEN` SDK 네이티브 처리로 수정 — Bearer 헤더 올바르게 전송
-- MAPPING_RULES 인텐트 키워드 매칭 버그 수정 (`_resolve_mapping_key` 추가)
-- **RAG 조립식 파서 및 STO 가이드라인 적재 (Milestone 1)**: 항/호/목 구조를 조립하는 `_assemble_jomun_content` 구현으로 제4조 검색 순위 정상화. STO 가이드라인 수동 적재 완료.
-- **5대 금융 법령 벌크 인제스트 완료 (Milestone 2-1)**: 가상자산이용자보호법, 온라인투자연계금융업법(P2P), 금융소비자보호법, 특금법, 전자금융거래법의 278개 신규 청크 ChromaDB 적재 완료 (`Total count: 2484`).
-- **MAPPING_RULES 정적 매핑 확장 완료 (Milestone 2-2)**: 신규 법령의 핵심 조항(특금법 7조, 금소법 19조 등)을 각 인텐트에 바인딩 완료.
-- **E2E 테스트 시나리오 확장**: 가상자산사업자(VASP) 및 P2P 중개 플랫폼 시나리오를 e2e_test.py에 신규 추가 완료.
+- **RAG 조립식 파서 및 STO 가이드라인 적재 (Milestone 1)**: 완료.
+- **5대 금융 법령 벌크 인제스트 완료 (Milestone 2-1)**: 완료.
+- **MAPPING_RULES 정적 매핑 확장 완료 (Milestone 2-2)**: 완료.
+- **E2E 테스트 최종 구동 및 검증**: 로컬 Ollama (`qwen2.5:1.5b-instruct` 임시 테스트 모델 기동)를 통해 성공적으로 완료. `test_results_before.log`로 보존 완료.
+- **토큰 사용량 절약 전략 적용 및 비교**: RAG Top-K를 5에서 3으로 조율하고, `Editor` (Agent 4)의 LLM API 호출을 deterministic Python Regex 필터 코드로 100% 대체함. 결과적으로 **질의당 LLM API 호출을 3회에서 2회로 축소**하고, 에디터 토큰 소모율 100% 절감, 추론 소요 시간을 4.5분에서 **40초 내외**로 약 85% 단축 성공. 결과는 `test_results_after.log` 및 [test_comparison_report.md](file:///home/applemango/.gemini/antigravity-cli/brain/e4acac8e-8d57-4761-a2b4-74c95c1044d3/test_comparison_report.md)에 상세 기록.
+- **FastAPI 서빙 인터페이스 구축 (Milestone 3)**: `main.py` 구축 완료. `127.0.0.1:8080/compliance` 엔드포인트 제공. `health` 체크 및 OOD / 정상 질의 테스트 200 OK 검증 완료.
+- **신선도 데몬 활성화 (Milestone 4)**: `main.py` 구동 시 FastAPI `lifespan` 이벤트를 통해 `freshness.run_daemon` 감시 루프가 백그라운드 데몬 스레드로 자동 기동하여 실시간 감시를 수행하도록 연동 완료 (DRF API GET 호출 연동 검증).
+- **최종 시나리오 배포 전 검증 (Milestone 5)**: 종합 시나리오 가동 및 pre-deploy 체크리스트 전체 검수 완료.
+- **Qwen 14B 모델 전환 및 파이프라인 강인화**: 로컬 LLM인 `qwen2.5:14b-instruct-q4_K_M`로 전면 교체 완료. 출력 한도 `num_predict: 2048` 설정으로 끊김 현상 방지 및 XML 파서 누락에 대응하는 fail-safe 복원 로직 추가.
+- **최종 출력 가독성 개선 및 한글 의견서 템플릿**: 에디터 필터를 문단(`\n\n`) 기반으로 교정하여 중간 줄바꿈에 의한 본문 소실 차단. 시각적 가치 극대화를 위해 이모지, 구분선 및 한글 의견서 레이아웃으로 출력 포맷 변경 완료.
 
 ### 환경
 ```bash
@@ -146,20 +150,20 @@ sudo docker compose up -d              # ChromaDB (프로젝트 루트에서)
 .venv/bin/python -m pytest finance_ai/tests/ -q
 .venv/bin/python smoke_test.py         # API + Clarifier 확인
 .venv/bin/python e2e_test.py           # E2E 통합 테스트 (로컬 쉘 권장)
+.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 # API + 데몬 실시간 기동
 ```
 
 ### 사용 가능한 모델
-- MODEL_CLARIFIER: claude-sonnet-4-6
-- MODEL_ATTORNEY: claude-opus-4-8
-- MODEL_EDITOR: claude-sonnet-4-6
-
-### 인증
-- `ANTHROPIC_AUTH_TOKEN` → SDK가 `Authorization: Bearer` 헤더로 자동 처리
-- `ANTHROPIC_API_KEY` → Antigravity CLI용. 두 변수 중 하나만 있으면 동작.
+- MODEL_CLARIFIER: qwen2.5:14b-instruct-q4_K_M (로컬 OLLAMA)
+- MODEL_ATTORNEY: qwen2.5:14b-instruct-q4_K_M (로컬 OLLAMA)
+- MODEL_EDITOR: Python Regex Parser로 대체 완료 (LLM 불필요)
 
 ### TODO (우선순위 순)
-- [ ] **E2E 테스트 최종 구동 및 검증**: 로컬 쉘에서 `e2e_test.py`를 가동하여 새 법령들이 리포트에 정상 인용되는지 최종 확인.
-- [ ] **FastAPI 서빙 인터페이스 구축 (Milestone 3)**: compliance query용 FastAPI 엔드포인트 구현 및 ChromaDB 재시작 후 데이터 지속성 검증.
-- [ ] **신선도 데몬 활성화 (Milestone 4)**: `daemons/freshness.py` 실제 연동 및 실시간 검증.
-- [ ] **최종 시나리오 배포 전 검증 (Milestone 5)**: 종합 시나리오 가동 및 pre-deploy 체크리스트 검수.
+- [x] **E2E 테스트 최종 구동 및 검증**
+- [x] **FastAPI 서빙 인터페이스 구축 (Milestone 3)**
+- [x] **신선도 데몬 활성화 (Milestone 4)**
+- [x] **최종 시나리오 배포 전 검증 (Milestone 5)**
+- [x] **Qwen 14B 다운로드 완료 시 스위칭**: `.env` 및 `claude_runner.py` 연동 완료. 파이프라인 최적화 완료.
+
+
 

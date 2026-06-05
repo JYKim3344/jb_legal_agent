@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -11,19 +11,14 @@ from finance_ai.schemas import (
     ResearcherChunk,
 )
 
+_RUNNER_PATH = "finance_ai.config.claude_runner.ask"
+
 
 # ── Agent 1: OOD gate ─────────────────────────────────────────────────────────
 
-def _make_clarifier_response(text: str) -> MagicMock:
-    msg = MagicMock()
-    msg.content = [MagicMock(text=text)]
-    return msg
-
-
 def test_ood_gate_fires_on_low_confidence():
     payload = '{"intent_classified":"divorce","financial_intent_confidence":0.2,"facts":{"asset_type":"","cash_flow":"","license_state":""},"is_complete":true,"follow_up_question":null}'
-    with patch("finance_ai.agents.clarifier.get_client") as mock_get:
-        mock_get.return_value.messages.create.return_value = _make_clarifier_response(payload)
+    with patch(_RUNNER_PATH, return_value=payload):
         from finance_ai.agents import clarifier
         result = clarifier.run("이혼 소송에서 재산 분할은 어떻게 하나요?")
     assert result == OOD_REFUSAL
@@ -31,8 +26,7 @@ def test_ood_gate_fires_on_low_confidence():
 
 def test_ood_gate_passes_on_high_confidence():
     payload = '{"intent_classified":"STO_Platform_Launch","financial_intent_confidence":0.94,"facts":{"asset_type":"Real_Estate_Fractional_Ownership","cash_flow":"Third_party_trust","license_state":"None"},"is_complete":true,"follow_up_question":null}'
-    with patch("finance_ai.agents.clarifier.get_client") as mock_get:
-        mock_get.return_value.messages.create.return_value = _make_clarifier_response(payload)
+    with patch(_RUNNER_PATH, return_value=payload):
         from finance_ai.agents import clarifier
         result = clarifier.run("부동산 조각 투자 플랫폼 런칭 시 필요한 금융 규제는?")
     assert isinstance(result, ClarifierOutput)
@@ -51,7 +45,7 @@ def _make_clarifier_output() -> ClarifierOutput:
 
 
 def test_retrieval_gate_fires_on_low_similarity():
-    mock_col = MagicMock()
+    mock_col = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock()
     mock_col.query.return_value = {
         "ids": [["chunk1"]],
         "documents": [["irrelevant text"]],
@@ -67,7 +61,7 @@ def test_retrieval_gate_fires_on_low_similarity():
 
 
 def test_retrieval_gate_passes_on_high_similarity():
-    mock_col = MagicMock()
+    mock_col = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock()
     mock_col.query.return_value = {
         "ids": [["chunk1"]],
         "documents": [["자본시장법 제4조 관련 내용"]],
@@ -136,13 +130,9 @@ def test_disclaimer_always_injected():
         conclusion="Test conclusion",
         citations=["[chunk_1]"],
     )
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text="## Compliance Report\n\nSome content.")]
-
-    with patch("finance_ai.agents.editor.get_client") as mock_get:
-        mock_get.return_value.messages.create.return_value = mock_response
-        from finance_ai.agents import editor
-        result = editor.run(attorney_out)
+    from finance_ai.agents import editor
+    result = editor.run(attorney_out)
 
     assert result.disclaimer_injected is True
     assert "면책 고지" in result.markdown
+

@@ -4,14 +4,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Check env vars
-required = ["MODEL_CLARIFIER", "MODEL_ATTORNEY", "MODEL_EDITOR"]
-missing = [k for k in required if not os.environ.get(k)]
-if not os.environ.get("ANTHROPIC_AUTH_TOKEN") and not os.environ.get("ANTHROPIC_API_KEY"):
-    missing.append("ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY")
-if missing:
-    print(f"[FAIL] Missing env vars: {missing}")
-    sys.exit(1)
+# MODEL_* and ANTHROPIC_* vars are now optional — claude-code-sdk uses Pro subscription auth.
+print("[OK] env vars loaded")
 
 from finance_ai.orchestrator import graph
 

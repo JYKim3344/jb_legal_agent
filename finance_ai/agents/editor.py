@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from finance_ai.config.client import get_client
-from finance_ai.config.models import MODEL_EDITOR
+from finance_ai.config import claude_runner
 from finance_ai.prompts import load as load_prompt
 from finance_ai.schemas import AttorneyOutput, FinalReport
 
@@ -11,22 +10,88 @@ DISCLAIMER = """> **⚠️ 면책 고지**: 본 답변은 일반적인 규제 �
 > (참조 법령은 작성 시점 기준이며 개정되었을 수 있습니다.)"""
 
 
+import re
+
 def run(attorney_output: AttorneyOutput) -> FinalReport:
-    irac_text = (
-        f"ISSUE: {attorney_output.issue}\n\n"
-        f"RULE: {attorney_output.rule}\n\n"
-        f"ANALYSIS: {attorney_output.analysis}\n\n"
-        f"CONCLUSION: {attorney_output.conclusion}"
+    # Use a robust bracket-matching pattern to support parenthesis and diverse characters
+    citation_pattern = re.compile(r"\[[^\]]+\]")
+    
+    def filter_uncited_sentences(text: str) -> str:
+        # Pre-clean HTML line breaks and split by paragraphs (double newline)
+        text_clean = re.sub(r"<br\s*/?>", "\n", text)
+        paragraphs = text_clean.split("\n\n")
+        filtered_paragraphs = []
+        
+        for para in paragraphs:
+            para_strip = para.strip()
+            if not para_strip:
+                filtered_paragraphs.append("")
+                continue
+            
+            # Check if this paragraph contains a valid citation
+            has_citation = bool(citation_pattern.search(para_strip))
+            
+            if has_citation:
+                # If paragraph has a citation, we keep the entire paragraph (including any newlines)
+                filtered_paragraphs.append(para)
+            else:
+                # If no citation exists in the entire paragraph, check line by line
+                lines = para.split("\n")
+                filtered_lines = []
+                for line in lines:
+                    line_strip = line.strip()
+                    if not line_strip:
+                        filtered_lines.append("")
+                        continue
+                    
+                    # Split into sentences
+                    sentences = re.split(r"(?<!\b\d)(?<=\.)\s+", line)
+                    filtered_sentences = []
+                    for sent in sentences:
+                        sent_strip = sent.strip()
+                        if not sent_strip:
+                            continue
+                        
+                        has_sent_citation = bool(citation_pattern.search(sent_strip))
+                        contains_law_keyword = any(
+                            kw in sent_strip.lower() 
+                            for kw in ["법", "시행령", "조", "항", "고시", "가이드라인", "act", "decree", "article", "section", "guideline"]
+                        )
+                        if contains_law_keyword and not has_sent_citation:
+                            # Keep short bullet points or list headers
+                            if len(sent_strip) < 15 or sent_strip.startswith(("-", "*", "1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")):
+                                filtered_sentences.append(sent)
+                            else:
+                                continue
+                        else:
+                            filtered_sentences.append(sent)
+                    
+                    if filtered_sentences:
+                        filtered_lines.append(" ".join(filtered_sentences))
+                
+                # Reconstruct paragraph if there are remaining valid lines
+                valid_lines = [l for l in filtered_lines if l.strip()]
+                if valid_lines:
+                    filtered_paragraphs.append("\n".join(filtered_lines))
+        
+        return "\n\n".join(filtered_paragraphs)
+
+    filtered_rule = filter_uncited_sentences(attorney_output.rule)
+    filtered_analysis = filter_uncited_sentences(attorney_output.analysis)
+
+
+    report_body = (
+        f"# 📋 금융 규제 컴플라이언스 검토 보고서\n\n"
+        f"---\n\n"
+        f"### 🔍 1. 핵심 규제 쟁점 (Issue)\n{attorney_output.issue if attorney_output.issue.strip() else '본 건과 매칭되는 핵심 규제 쟁점을 식별하지 못했습니다.'}\n\n"
+        f"---\n\n"
+        f"### 📖 2. 관련 법령 및 규정 근거 (Rule)\n{filtered_rule if filtered_rule.strip() else '본 건 분석에 적합한 RAG 법령 근거를 찾지 못했거나 필터링되었습니다.'}\n\n"
+        f"---\n\n"
+        f"### ✍️ 3. 비즈니스 사례별 상세 분석 (Analysis)\n{filtered_analysis if filtered_analysis.strip() else '상세 분석을 수행할 비즈니스 팩트가 충분하지 않습니다.'}\n\n"
+        f"---\n\n"
+        f"### 💡 4. 대응 방안 및 최종 종합 의견 (Conclusion)\n{attorney_output.conclusion if attorney_output.conclusion.strip() else '대응 방안 및 권고 사항이 생성되지 않았습니다.'}"
     )
 
-    response = get_client().messages.create(
-        model=MODEL_EDITOR,
-        max_tokens=4096,
-        system=load_prompt("editor_system.txt"),
-        messages=[{"role": "user", "content": irac_text}],
-    )
-
-    report_body = response.content[0].text
     report = f"{DISCLAIMER}\n\n---\n\n{report_body}"
-
     return FinalReport(markdown=report, disclaimer_injected=True)
+

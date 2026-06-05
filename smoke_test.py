@@ -1,5 +1,5 @@
 """
-Smoke test: verify API key + clarifier agent without ChromaDB.
+Smoke test: verify claude-code-sdk connectivity + clarifier agent.
 Run: .venv/bin/python smoke_test.py
 """
 import os
@@ -10,28 +10,18 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ── 1. Env check ──────────────────────────────────────────────────────────────
-required = ["MODEL_CLARIFIER", "MODEL_ATTORNEY", "MODEL_EDITOR"]
-missing = [k for k in required if not os.environ.get(k)]
-if not os.environ.get("ANTHROPIC_AUTH_TOKEN") and not os.environ.get("ANTHROPIC_API_KEY"):
-    missing.append("ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY")
-if missing:
-    print(f"[FAIL] Missing env vars: {missing}")
-    sys.exit(1)
+# MODEL_* vars are now optional (claude-code-sdk uses Pro subscription auth).
+# ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY are handled by claude CLI directly.
 print("[OK] env vars loaded")
 
-# ── 2. API connectivity ───────────────────────────────────────────────────────
-from finance_ai.config.client import get_client
+# ── 2. claude-code-sdk connectivity ───────────────────────────────────────────
+from finance_ai.config.claude_runner import ask
 
 try:
-    client = get_client()
-    resp = client.messages.create(
-        model=os.environ["MODEL_CLARIFIER"],
-        max_tokens=16,
-        messages=[{"role": "user", "content": "ping"}],
-    )
-    print(f"[OK] API connected — model: {os.environ['MODEL_CLARIFIER']}")
+    resp = ask(system="You are a helpful assistant.", user="ping — reply with exactly: pong")
+    print(f"[OK] claude-code-sdk connected — response: {resp[:80]!r}")
 except Exception as e:
-    print(f"[FAIL] API connection: {e}")
+    print(f"[FAIL] claude-code-sdk connection: {e}")
     sys.exit(1)
 
 # ── 3. Clarifier agent (OOD query → should short-circuit) ────────────────────

@@ -12,6 +12,11 @@ def _require(key: str) -> str:
     return val
 
 
-MODEL_CLARIFIER: str = _require("MODEL_CLARIFIER")
-MODEL_ATTORNEY: str = _require("MODEL_ATTORNEY")
-MODEL_EDITOR: str = _require("MODEL_EDITOR")
+# MODEL_* vars are kept for reference but no longer required —
+# inference now routes through claude-code-sdk (Pro subscription auth).
+# MODEL_CLARIFIER: str = _require("MODEL_CLARIFIER")
+# MODEL_ATTORNEY: str = _require("MODEL_ATTORNEY")
+# MODEL_EDITOR: str = _require("MODEL_EDITOR")
+MODEL_CLARIFIER: str = os.environ.get("MODEL_CLARIFIER", "")
+MODEL_ATTORNEY: str = os.environ.get("MODEL_ATTORNEY", "")
+MODEL_EDITOR: str = os.environ.get("MODEL_EDITOR", "")

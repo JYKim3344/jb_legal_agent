@@ -14,7 +14,8 @@ from finance_ai.schemas import (
 )
 
 RETRIEVAL_THRESHOLD = float(os.environ.get("RETRIEVAL_THRESHOLD", "0.35"))
-TOP_K = 5
+TOP_K = 3
+
 
 
 def run(clarifier_output: ClarifierOutput) -> ResearcherOutput | str:
