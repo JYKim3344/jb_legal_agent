@@ -93,5 +93,50 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
     )
 
     report = f"{DISCLAIMER}\n\n---\n\n{report_body}"
+
+    # ── Post-processing: Convert RAG ID & English names to clean Korean law citations ──
+    LAW_NAME_MAP = {
+        "capital_markets_act": "자본시장법",
+        "online_investment_linked_finance_act": "온투법",
+        "specific_financial_information_act": "특금법",
+        "virtual_asset_user_protection_act": "가상자산이용자보호법",
+        "p2p법": "온투법",
+        "특금법": "특금법",
+        "자본시장법": "자본시장법",
+        "가상자산이용자보호법": "가상자산이용자보호법",
+    }
+
+    def convert_citation_to_korean(match: re.Match) -> str:
+        content = match.group(0)[1:-1].strip()
+        if "|" not in content:
+            return match.group(0)
+            
+        _, raw_law = content.split("|", 1)
+        raw_law = raw_law.strip()
+        
+        parts = raw_law.split("_")
+        article_str = ""
+        law_parts = []
+        
+        for i, part in enumerate(parts):
+            if part.lower() in ("art", "article"):
+                article_num_parts = parts[i+1:]
+                if article_num_parts:
+                    num_str = "-".join(article_num_parts)
+                    if "-" in num_str:
+                        main_num, sub_num = num_str.split("-", 1)
+                        article_str = f" 제{main_num}조의{sub_num}"
+                    else:
+                        article_str = f" 제{num_str}조"
+                break
+            else:
+                law_parts.append(part)
+                
+        law_key = "_".join(law_parts).lower()
+        korean_law_name = LAW_NAME_MAP.get(law_key, law_key.upper())
+        return f"[{korean_law_name}{article_str}]"
+
+    report = re.sub(r"\[[^\]]+\]", convert_citation_to_korean, report)
+
     return FinalReport(markdown=report, disclaimer_injected=True)
 
