@@ -13,10 +13,18 @@ document.addEventListener("DOMContentLoaded", () => {
     
     // Processing UI
     const typingIndicator = document.getElementById("typing-indicator");
-    const timerDisplay = document.getElementById("elapsed-timer");
+    const processingText = document.getElementById("processing-text");
     
     let timerInterval = null;
     let startTime = 0;
+    
+    // Dynamic status messages with warm and friendly tone
+    const statusMessages = [
+        "보내주신 질문을 꼼꼼하게 파악하고 정리하는 중이에요! 😊",
+        "데이터베이스에서 관련 금융 규제와 법령을 샅샅이 찾아보고 있어요. 📚",
+        "조회된 법령과 질문하신 내용을 꼼꼼하게 대조하며 분석하고 있답니다. ⚖️",
+        "마지막으로 비즈니스 대비책을 정리하여 깔끔한 의견서로 다듬고 있어요. 조금만 기다려주세요! ✍️"
+    ];
     
     // Configure Marked.js options
     marked.setOptions({
@@ -160,14 +168,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function showTypingIndicator() {
         typingIndicator.classList.remove("hidden");
+        processingText.textContent = statusMessages[0];
         
-        // Start Timer Animation
         startTime = Date.now();
-        timerDisplay.textContent = "0.0초";
         timerInterval = setInterval(() => {
-            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-            timerDisplay.textContent = `${elapsed}초`;
-        }, 100);
+            const elapsed = (Date.now() - startTime) / 1000;
+            
+            // Transition messages sequentially every 2.5 seconds to feel dynamic and smooth
+            if (elapsed < 2.5) {
+                processingText.textContent = statusMessages[0];
+            } else if (elapsed < 5.0) {
+                processingText.textContent = statusMessages[1];
+            } else if (elapsed < 7.5) {
+                processingText.textContent = statusMessages[2];
+            } else {
+                processingText.textContent = statusMessages[3];
+            }
+        }, 200);
     }
 
     function hideTypingIndicator() {
