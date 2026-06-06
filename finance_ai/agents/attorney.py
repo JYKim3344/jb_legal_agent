@@ -25,6 +25,7 @@ def run(clarifier_output: ClarifierOutput, researcher_output: ResearcherOutput) 
     raw = claude_runner.ask(
         system=load_prompt("attorney_system.txt"),
         user=user_content,
+        model_type="attorney",
     )
 
     issue = _extract_tag(raw, "issue")

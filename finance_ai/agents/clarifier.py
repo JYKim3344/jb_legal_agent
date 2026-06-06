@@ -14,6 +14,7 @@ def run(query: str) -> ClarifierOutput | str:
     raw = claude_runner.ask(
         system=load_prompt("clarifier_system.txt"),
         user=query,
+        model_type="clarifier",
     )
 
     data = _parse_json(raw)
