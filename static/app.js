@@ -104,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
         appendMessageBubble(query, "user");
         scrollToBottom();
         
-        // Show indicator and start timer
+        // Show indicator
         showTypingIndicator();
         
         try {
@@ -120,17 +120,54 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(`Server returned error: ${response.status}`);
             }
             
-            const data = await response.json();
-            hideTypingIndicator();
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+            let resultProcessed = false;
             
-            if (data.status === "ok") {
-                // Render final report markdown
-                appendMessageBubble(data.report, "ai");
-            } else if (data.status === "short_circuit") {
-                // Render refusal message (OOD / Confidence gate)
-                appendMessageBubble(`> **⚠️ 조기 종료 알림**\n> \n> ${data.message}`, "ai");
-            } else {
-                appendMessageBubble(`**검토 결과 처리 실패**: 알 수 없는 응답 상태입니다.`, "ai");
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                
+                // Keep the last partial line in the buffer
+                buffer = lines.pop();
+                
+                for (const line of lines) {
+                    const cleanLine = line.trim();
+                    if (!cleanLine) continue;
+                    
+                    try {
+                        const data = JSON.parse(cleanLine);
+                        if (data.event === "status") {
+                            processingText.textContent = data.message;
+                        } else if (data.event === "result") {
+                            resultProcessed = true;
+                            hideTypingIndicator();
+                            if (data.status === "ok") {
+                                appendMessageBubble(data.report, "ai");
+                            } else if (data.status === "short_circuit") {
+                                appendMessageBubble(`> **⚠️ 조기 종료 알림**\n> \n> ${data.message}`, "ai");
+                            } else {
+                                appendMessageBubble(`**검토 결과 처리 실패**: 알 수 없는 응답 상태입니다.`, "ai");
+                            }
+                        } else if (data.event === "error") {
+                            resultProcessed = true;
+                            hideTypingIndicator();
+                            appendMessageBubble(`**❌ 파이프라인 오류**: ${data.message}`, "ai");
+                        }
+                    } catch (err) {
+                        console.error("Failed to parse stream line:", cleanLine, err);
+                    }
+                }
+            }
+            
+            // Just in case the stream ended without a result/error event
+            if (!resultProcessed) {
+                hideTypingIndicator();
+                appendMessageBubble(`**❌ 오류**: 답변이 도중에 중단되었습니다.`, "ai");
             }
         } catch (error) {
             hideTypingIndicator();
@@ -168,31 +205,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function showTypingIndicator() {
         typingIndicator.classList.remove("hidden");
-        processingText.textContent = statusMessages[0];
-        
-        startTime = Date.now();
-        timerInterval = setInterval(() => {
-            const elapsed = (Date.now() - startTime) / 1000;
-            
-            // Transition messages sequentially every 2.5 seconds to feel dynamic and smooth
-            if (elapsed < 2.5) {
-                processingText.textContent = statusMessages[0];
-            } else if (elapsed < 5.0) {
-                processingText.textContent = statusMessages[1];
-            } else if (elapsed < 7.5) {
-                processingText.textContent = statusMessages[2];
-            } else {
-                processingText.textContent = statusMessages[3];
-            }
-        }, 200);
+        processingText.textContent = "보내주신 질문을 꼼꼼하게 파악하고 정리하는 중이에요! 😊";
     }
 
     function hideTypingIndicator() {
         typingIndicator.classList.add("hidden");
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
     }
 
     function scrollToBottom() {

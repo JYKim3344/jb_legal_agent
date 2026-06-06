@@ -100,20 +100,48 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
         "online_investment_linked_finance_act": "온투법",
         "specific_financial_information_act": "특금법",
         "virtual_asset_user_protection_act": "가상자산이용자보호법",
+        "personal_information_protection_act": "개인정보보호법",
+        "financial_consumer_protection_act": "금융소비자보호법",
+        "credit_information_act": "신용정보법",
+        "regulation_of_conducting_underwriting_business_without_permission_act": "유사수신행위법",
+        "specialized_credit_finance_business_act": "여전법",
+        "act_on_registration_of_credit_business_and_protection_of_finance_users": "대부업법",
+        "banking_act": "은행법",
         "p2p법": "온투법",
         "특금법": "특금법",
         "자본시장법": "자본시장법",
         "가상자산이용자보호법": "가상자산이용자보호법",
+        "개인정보보호법": "개인정보보호법",
+        "금융소비자보호법": "금융소비자보호법",
+        "신용정보법": "신용정보법",
+        "유사수신행위법": "유사수신행위법",
+        "여전법": "여전법",
+        "대부업법": "대부업법",
+        "은행법": "은행법",
     }
 
     def convert_citation_to_korean(match: re.Match) -> str:
         content = match.group(0)[1:-1].strip()
-        if "|" not in content:
-            return match.group(0)
-            
-        _, raw_law = content.split("|", 1)
-        raw_law = raw_law.strip()
         
+        # 1. If it's a raw RAG ID, strip it entirely
+        if re.match(r'^[0-9a-fA-F]{12,64}$', content) or content.startswith("static_"):
+            return ""
+            
+        # 2. Extract law name
+        if "|" in content:
+            _, raw_law = content.split("|", 1)
+            raw_law = raw_law.strip()
+        else:
+            raw_law = content
+            
+        # If raw_law itself looks like a RAG ID or is empty, return empty
+        if re.match(r'^[0-9a-fA-F]{12,64}$', raw_law) or raw_law.startswith("static_") or not raw_law:
+            return ""
+            
+        # If it's already clean Korean law format (e.g. 자본시장법 제4조)
+        if any(kor in raw_law for kor in ["법", "시행령", "가이드라인"]):
+            return f"[{raw_law}]"
+            
         parts = raw_law.split("_")
         article_str = ""
         law_parts = []
@@ -137,6 +165,8 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
         return f"[{korean_law_name}{article_str}]"
 
     report = re.sub(r"\[[^\]]+\]", convert_citation_to_korean, report)
+    # Clean up double spaces that might occur from stripping RAG IDs
+    report = re.sub(r" {2,}", " ", report)
 
     return FinalReport(markdown=report, disclaimer_injected=True)
 

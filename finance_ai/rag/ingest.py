@@ -48,8 +48,13 @@ LAW_NAME_MAP = {
     "온라인투자연계금융업 및 이용자 보호에 관한 법률": "Online_Investment_Linked_Finance_Act",
     "개인정보 보호법": "Personal_Information_Protection_Act",
     "금융소비자 보호에 관한 법률": "Financial_Consumer_Protection_Act",
+    "신용정보의 이용 및 보호에 관한 법률": "Credit_Information_Act",
     "특정 금융거래정보의 보고 및 이용 등에 관한 법률": "Specific_Financial_Information_Act",
     "전자금융거래법": "Electronic_Financial_Transactions_Act",
+    "유사수신행위의 규제에 관한 법률": "Regulation_of_Conducting_Underwriting_Business_Without_Permission_Act",
+    "여신전문금융업법": "Specialized_Credit_Finance_Business_Act",
+    "대부업 등의 등록 및 금융이용자 보호에 관한 법률": "Act_on_Registration_of_Credit_Business_and_Protection_of_Finance_Users",
+    "은행법": "Banking_Act",
 }
 
 

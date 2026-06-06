@@ -6,9 +6,10 @@ from dotenv import load_dotenv
 # Load env variables before importing other local modules
 load_dotenv()
 
+import json
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 from finance_ai.orchestrator import graph
 from finance_ai.daemons import freshness
@@ -17,9 +18,8 @@ from finance_ai.daemons import freshness
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Sample law API IDs for watching:
-# 001540 (Capital Markets Act), etc.
-WATCH_LAW_IDS = ["001540"]
+# 001540 (Credit Information Act), 011357 (Personal Information Protection Act), 013704 (Financial Consumer Protection Act)
+WATCH_LAW_IDS = ["001540", "011357", "013704"]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -46,22 +46,19 @@ app = FastAPI(
 class ComplianceRequest(BaseModel):
     query: str
 
-class ComplianceResponse(BaseModel):
-    status: str
-    report: str | None = None
-    disclaimer_injected: bool | None = None
-    message: str | None = None
-
-@app.post("/compliance", response_model=ComplianceResponse)
+@app.post("/compliance")
 def handle_compliance_query(payload: ComplianceRequest):
     logger.info(f"Received query: {payload.query}")
-    try:
-        result = graph.run(payload.query)
-        logger.info(f"Pipeline executed successfully with status: {result.get('status')}")
-        return result
-    except Exception as e:
-        logger.error(f"Error executing graph pipeline: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Pipeline error: {str(e)}")
+    
+    def event_generator():
+        try:
+            for step in graph.run_stream(payload.query):
+                yield json.dumps(step, ensure_ascii=False) + "\n"
+        except Exception as e:
+            logger.error(f"Error executing graph pipeline: {e}", exc_info=True)
+            yield json.dumps({"event": "error", "message": f"Pipeline error: {str(e)}"}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(event_generator(), media_type="application/x-ndjson")
 
 @app.get("/health")
 def health_check():

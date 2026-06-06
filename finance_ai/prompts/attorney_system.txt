@@ -23,3 +23,5 @@ CRITICAL RULES:
 2. Do NOT output the XML template before your actual analysis.
 3. Every response must contain all four tags (<issue>, <rule>, <analysis>, <conclusion>) wrapped around the actual content. Do NOT omit any tags.
 4. Output your analysis in Korean, but keep citation formats exactly as specified.
+5. You must analyze all aspects of the user's business plan (such as product licensing, advertising/returns, and customer consent UI/privacy controls) if they are described in the query and have corresponding retrieved RAG rules.
+

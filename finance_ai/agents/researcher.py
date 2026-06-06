@@ -18,10 +18,21 @@ TOP_K = 3
 
 
 
-def run(clarifier_output: ClarifierOutput) -> ResearcherOutput | str:
-    query_text = json.dumps(clarifier_output.facts.model_dump())
+def run(clarifier_output: ClarifierOutput, raw_query: str = "") -> ResearcherOutput | str:
+    facts_text = json.dumps(clarifier_output.facts.model_dump(), ensure_ascii=False)
+    
+    # 1. Search using structured facts
+    vector_chunks_facts, max_sim_facts = _vector_search(facts_text, k=8)
+    
+    # 2. Search using raw query (if provided) to capture specific keywords/facets
+    if raw_query:
+        vector_chunks_raw, max_sim_raw = _vector_search(raw_query, k=8)
+        vector_chunks = merge_chunks(vector_chunks_facts, vector_chunks_raw)
+        max_similarity = max(max_sim_facts, max_sim_raw)
+    else:
+        vector_chunks = vector_chunks_facts
+        max_similarity = max_sim_facts
 
-    vector_chunks, max_similarity = _vector_search(query_text)
     static_chunks = _get_static_chunks(clarifier_output.intent_classified)
 
     if not static_chunks and max_similarity < RETRIEVAL_THRESHOLD:
@@ -31,12 +42,12 @@ def run(clarifier_output: ClarifierOutput) -> ResearcherOutput | str:
     return ResearcherOutput(chunks=merged, max_similarity=max_similarity)
 
 
-def _vector_search(query_text: str) -> tuple[list[ResearcherChunk], float]:
+def _vector_search(query_text: str, k: int = TOP_K) -> tuple[list[ResearcherChunk], float]:
     collection = get_collection()
     query_vec = embed([query_text])[0]
     results = collection.query(
         query_embeddings=[query_vec],
-        n_results=TOP_K,
+        n_results=k,
         include=["documents", "metadatas", "distances"],
     )
 
