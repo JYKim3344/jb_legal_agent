@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from finance_ai.orchestrator import graph
 from finance_ai.daemons import freshness
@@ -64,4 +66,16 @@ def handle_compliance_query(payload: ComplianceRequest):
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
+
+# Mount static files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/", response_class=HTMLResponse)
+def read_root():
+    import os
+    index_path = os.path.join("static", "index.html")
+    if not os.path.exists(index_path):
+        return HTMLResponse(content="<h1>Frontend is building... Please refresh in a moment.</h1>", status_code=200)
+    with open(index_path, "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read(), status_code=200)
 

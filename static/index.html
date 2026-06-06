@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="한국 금융 법률 규제 컴플라이언스 AI 어시스턴트 서비스입니다. 자본시장법, 온투법, 특금법 등 맞춤형 규제 보고서를 초고속으로 진단해 드립니다.">
+    <title>금융 규제 컴플라이언스 AI 어시스턴트</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Marked.js (Markdown Parser) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Sidebar / Header -->
+        <header id="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-scale-balanced logo-icon"></i>
+                <span class="logo-text">Financial Law AI</span>
+            </div>
+            <div class="header-status">
+                <span class="status-indicator"></span>
+                <span class="status-text">컴플라이언스 라이브</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main id="chat-workspace">
+            <!-- Initial Clean Welcome View -->
+            <section id="welcome-view" class="welcome-container">
+                <div class="welcome-hero">
+                    <div class="hero-badge">AI Regulatory Assistant</div>
+                    <h1>금융 규제 검토의 새로운 표준</h1>
+                    <p>자본시장법, 특정금융정보법(특금법), 온라인투자연계금융업법(온투법) 등<br>비즈니스 모델을 입력하시면 인공지능 법률 어시스턴트가 실시간으로 IRAC 보고서를 작성합니다.</p>
+                </div>
+                
+                <!-- Central Focused Input Box -->
+                <div class="central-search-box">
+                    <textarea id="central-query-input" placeholder="비즈니스 모델 또는 규제 관련 질문을 입력하세요... (예: STO 플랫폼을 출시하여 실물 부동산 조각투자를 공모 형식으로 발행하려 합니다. 어떤 규제를 받나요?)" rows="3"></textarea>
+                    <div class="search-actions">
+                        <span class="char-count">0자</span>
+                        <button id="central-send-btn" class="primary-btn" aria-label="질문 보내기">
+                            <span>검토 시작</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat Message Thread View (Initially Hidden) -->
+            <section id="chat-thread" class="chat-thread-container hidden">
+                <div id="messages-list">
+                    <!-- Chat bubbles will be appended here dynamically -->
+                </div>
+                
+                <!-- Typing / Processing Indicator -->
+                <div id="typing-indicator" class="typing-indicator-box hidden">
+                    <div class="ai-avatar">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="indicator-content">
+                        <span class="processing-text">AI가 법률 데이터 및 RAG 매핑 규칙을 바탕으로 검토 의견서를 작성 중입니다...</span>
+                        <div class="progress-ring-container">
+                            <span id="elapsed-timer">0.0초</span>
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Fixed Bottom Input Area (Initially Hidden, appears after first query) -->
+        <footer id="chat-input-bar" class="bottom-bar hidden">
+            <div class="input-container">
+                <textarea id="chat-query-input" placeholder="추가로 질문하거나 검토할 사항을 입력하세요..." rows="1"></textarea>
+                <button id="chat-send-btn" class="send-btn" aria-label="메시지 전송">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="footer-disclaimer">
+                ⚠️ 본 서비스의 출력은 일반적인 규제 정보를 근거로 생성되며, 법적 책임이 있는 법률 자문(Legal Advice)을 대체하지 않습니다.
+            </div>
+        </footer>
+    </div>
+
+    <!-- Custom Logic -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
