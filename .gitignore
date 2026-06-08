@@ -39,3 +39,6 @@ Thumbs.db
 
 # public
 public/
+
+# Draft Documents
+docs/*_draft*.md
