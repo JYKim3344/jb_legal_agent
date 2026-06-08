@@ -45,6 +45,7 @@ def run(query: str) -> ClarifierOutput | str:
         facts=Facts(**raw_facts),
         is_complete=bool(data.get("is_complete", False)),
         follow_up_question=data.get("follow_up_question"),
+        rag_search_query=data.get("rag_search_query") or "",
     )
 
     if output.financial_intent_confidence < OOD_CONFIDENCE_THRESHOLD:

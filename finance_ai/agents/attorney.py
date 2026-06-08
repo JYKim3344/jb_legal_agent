@@ -10,8 +10,43 @@ _CITATION_RE = re.compile(r"\[[\w\s/|_\-\.]+\]")
 
 
 def run(clarifier_output: ClarifierOutput, researcher_output: ResearcherOutput) -> AttorneyOutput:
+    LAW_NAME_MAP = {
+        "capital_markets_act": "자본시장법",
+        "online_investment_linked_finance_act": "온투법",
+        "specific_financial_information_act": "특금법",
+        "virtual_asset_user_protection_act": "가상자산이용자보호법",
+        "personal_information_protection_act": "개인정보보호법",
+        "financial_consumer_protection_act": "금융소비자보호법",
+        "credit_information_act": "신용정보법",
+        "regulation_of_conducting_underwriting_business_without_permission_act": "유사수신행위법",
+        "specialized_credit_finance_business_act": "여전법",
+        "act_on_registration_of_credit_business_and_protection_of_finance_users": "대부업법",
+        "banking_act": "은행법",
+    }
+    
+    def get_korean_source(raw_source: str) -> str:
+        parts = raw_source.split("_")
+        article_str = ""
+        law_parts = []
+        for i, part in enumerate(parts):
+            if part.lower() in ("art", "article"):
+                article_num_parts = parts[i+1:]
+                if article_num_parts:
+                    num_str = "-".join(article_num_parts)
+                    if "-" in num_str:
+                        main_num, sub_num = num_str.split("-", 1)
+                        article_str = f" 제{main_num}조의{sub_num}"
+                    else:
+                        article_str = f" 제{num_str}조"
+                break
+            else:
+                law_parts.append(part)
+        law_key = "_".join(law_parts).lower()
+        korean_law_name = LAW_NAME_MAP.get(law_key, raw_source)
+        return f"{korean_law_name}{article_str}"
+
     context = "\n\n".join(
-        f"[{c.chunk_id}] ({c.source})\n{c.text}" for c in researcher_output.chunks
+        f"[{c.chunk_id}] ({get_korean_source(c.source)})\n{c.text}" for c in researcher_output.chunks
     )
     user_content = (
         f"## Retrieved Regulatory Context\n{context}\n\n"

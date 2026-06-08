@@ -54,10 +54,12 @@ def ask(system: str, user: str, model_type: str = "clarifier") -> str:
     # 3. Default: Claude CLI
     prompt = f"<system>\n{system}\n</system>\n\n{user}"
     result = subprocess.run(
-        ["claude", "-p", prompt, "--output-format", "text"],
+        ["claude", "-p", "--tools", "", "--permission-mode", "dontAsk", "--output-format", "text"],
+        input=prompt,
         capture_output=True,
         text=True,
-        timeout=120,
+        env=os.environ,
+        timeout=180,
     )
     if result.returncode != 0:
         raise RuntimeError(f"claude CLI error: {result.stderr.strip()}")

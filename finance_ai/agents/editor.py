@@ -168,5 +168,23 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
     # Clean up double spaces that might occur from stripping RAG IDs
     report = re.sub(r" {2,}", " ", report)
 
+    # Clean up internal technical terms and raw filenames
+    replacements = {
+        "FSC_Fractional_Investment_Guidelines_2023.txt": "금융위원회 조각투자 가이드라인",
+        "FSC_STO_Guidelines_2024.txt": "금융위원회 토큰증권 가이드라인",
+        "FPE_Consultation_Manual.txt": "사모펀드 업무 매뉴얼",
+        "FSC_P2P_Guidelines_2023.txt": "금융위원회 온라인투자연계금융 가이드라인",
+        "FSC_VASP_Registration_Guidelines.txt": "금융위원회 가상자산사업자 신고 가이드라인",
+        "FSC_STO_Guidelines_2024": "금융위원회 토큰증권 가이드라인",
+        "FSC_Fractional_Investment_Guidelines_2023": "금융위원회 조각투자 가이드라인",
+        "RAG 제공 정보의 한계": "제공 자료의 한계",
+        "RAG 컨텍스트": "검토 자료",
+        "RAG 문서": "검토 법령 및 규정 자료",
+        "RAG 내": "검토 자료 내",
+        "RAG 데이터베이스": "검토 법령 자료",
+    }
+    for old, new in replacements.items():
+        report = report.replace(old, new)
+
     return FinalReport(markdown=report, disclaimer_injected=True)
 

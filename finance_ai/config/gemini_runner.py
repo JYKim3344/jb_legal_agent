@@ -23,7 +23,6 @@ def resolve_model_name(requested_model: str) -> str:
         "gemini 1.5 pro": "gemini-1.5-pro",
     }
     resolved = model_map.get(requested_lower, requested_model)
-    print(f"[Gemini Resolver] Mapped '{requested_model}' -> '{resolved}'")
     return resolved
 
 

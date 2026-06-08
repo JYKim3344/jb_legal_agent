@@ -126,7 +126,7 @@ RETRIEVAL_THRESHOLD=0.35
 
 ---
 
-## 9. CURRENT STATUS (2026-06-05)
+## 9. CURRENT STATUS (2026-06-06)
 
 ### 완료
 - GitHub private repo: https://github.com/JYKim3344/jb_legal_agent
@@ -136,12 +136,19 @@ RETRIEVAL_THRESHOLD=0.35
 - **5대 금융 법령 벌크 인제스트 완료 (Milestone 2-1)**: 완료.
 - **MAPPING_RULES 정적 매핑 확장 완료 (Milestone 2-2)**: 완료.
 - **E2E 테스트 최종 구동 및 검증**: 로컬 Ollama (`qwen2.5:1.5b-instruct` 임시 테스트 모델 기동)를 통해 성공적으로 완료. `test_results_before.log`로 보존 완료.
-- **토큰 사용량 절약 전략 적용 및 비교**: RAG Top-K를 5에서 3으로 조율하고, `Editor` (Agent 4)의 LLM API 호출을 deterministic Python Regex 필터 코드로 100% 대체함. 결과적으로 **질의당 LLM API 호출을 3회에서 2회로 축소**하고, 에디터 토큰 소모율 100% 절감, 추론 소요 시간을 4.5분에서 **40초 내외**로 약 85% 단축 성공. 결과는 `test_results_after.log` 및 [test_comparison_report.md](file:///home/applemango/.gemini/antigravity-cli/brain/e4acac8e-8d57-4761-a2b4-74c95c1044d3/test_comparison_report.md)에 상세 기록.
+- **토큰 사용량 절약 전략 적용 및 비교**: RAG Top-K를 5에서 3으로 조율하고, `Editor` (Agent 4)의 LLM API 호출을 deterministic Python Regex 필터 코드로 100% 대체함. 결과적으로 **질의당 LLM API 호출을 3회에서 2회로 축소**하고, 에디터 토큰 소모율 100% 절감, 추론 소요 시간을 4.5분에서 **40초 내외**로 약 85% 단축 성공. 결과는 `test_results_after.log` 및 `test_comparison_report.md`에 상세 기록.
 - **FastAPI 서빙 인터페이스 구축 (Milestone 3)**: `main.py` 구축 완료. `127.0.0.1:8080/compliance` 엔드포인트 제공. `health` 체크 및 OOD / 정상 질의 테스트 200 OK 검증 완료.
 - **신선도 데몬 활성화 (Milestone 4)**: `main.py` 구동 시 FastAPI `lifespan` 이벤트를 통해 `freshness.run_daemon` 감시 루프가 백그라운드 데몬 스레드로 자동 기동하여 실시간 감시를 수행하도록 연동 완료 (DRF API GET 호출 연동 검증).
 - **최종 시나리오 배포 전 검증 (Milestone 5)**: 종합 시나리오 가동 및 pre-deploy 체크리스트 전체 검수 완료.
 - **Qwen 14B 모델 전환 및 파이프라인 강인화**: 로컬 LLM인 `qwen2.5:14b-instruct-q4_K_M`로 전면 교체 완료. 출력 한도 `num_predict: 2048` 설정으로 끊김 현상 방지 및 XML 파서 누락에 대응하는 fail-safe 복원 로직 추가.
 - **최종 출력 가독성 개선 및 한글 의견서 템플릿**: 에디터 필터를 문단(`\n\n`) 기반으로 교정하여 중간 줄바꿈에 의한 본문 소실 차단. 시각적 가치 극대화를 위해 이모지, 구분선 및 한글 의견서 레이아웃으로 출력 포맷 변경 완료.
+- **Gemini API 연동 (Milestone 6)**: `config/gemini_runner.py` 신설. Google Generative Language API 직접 호출 (`systemInstruction` 지원). `claude_runner.py`에 `USE_GEMINI_LLM=true` 분기 추가로 Gemini/Ollama/Claude 3중 폴백 구조 완성. `.env`에서 `GEMINI_CLARIFIER_MODEL`, `GEMINI_ATTORNEY_MODEL` 개별 설정 가능.
+- **프론트엔드 스트리밍 UI 구축**: `static/index.html` + `public/` 에셋. FastAPI `/compliance` 엔드포인트의 NDJSON 스트리밍을 실시간 소비하여 단계별 로딩 애니메이션(Clarifier→Researcher→Attorney→Editor) 표시 후 최종 마크다운 보고서 렌더링. `main.py`에서 `StaticFiles` 마운트.
+- **RAG 시맨틱 갭 수정 4종 패치 (Milestone 7)**: 개인정보/신용정보 관련 질의에서 RAG 매칭률이 낮던 근본 원인 4가지를 체계적으로 해결:
+  1. **Query Rewriting**: `clarifier_system.txt` 프롬프트에 `rag_search_query` 필드 추가. 비즈니스 용어("앱 목록 수집", "원금 보장")를 법률 용어("개인신용정보 수집·이용 요건", "손실보전 금지")로 변환하여 bge-m3 벡터 매칭률 향상.
+  2. **3중 분산 검색**: `researcher.py`에서 (1)구조화된 Facts 검색 k=4, (2)AI 재작성 법률 쿼리 검색 k=5, (3)원문 사용자 쿼리 검색 k=4 — 세 채널 결과를 dedup 병합.
+  3. **Source-level Hydration + Twin-Source**: 벡터 검색으로 Hit된 법령 소스의 모든 형제 청크를 동적 보강하고, `TWIN_SOURCES` 맵을 통해 신용정보법↔개인정보보호법 쌍둥이 조문을 세트로 강제 병합. 한글/영문 소스명 양방향 매핑 완비.
+  4. **Attorney 소스명 한글 치환**: `attorney.py`의 `LAW_NAME_MAP`을 통해 RAG 메타데이터의 영문 소스명(`Credit_Information_Act_Art_32`)을 한글(`신용정보법 제32조`)로 변환하여 LLM에 전달. LLM이 "관련 근거 없음"으로 오판하는 현상 차단.
 
 ### 환경
 ```bash
@@ -153,9 +160,11 @@ sudo docker compose up -d              # ChromaDB (프로젝트 루트에서)
 .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8080 # API + 데몬 실시간 기동
 ```
 
-### 사용 가능한 모델
-- MODEL_CLARIFIER: qwen2.5:14b-instruct-q4_K_M (로컬 OLLAMA)
-- MODEL_ATTORNEY: qwen2.5:14b-instruct-q4_K_M (로컬 OLLAMA)
+### 현재 활성 LLM 설정 (.env 기준)
+- `USE_GEMINI_LLM=true` → Gemini API 활성 (기본 경로)
+- `GEMINI_CLARIFIER_MODEL=gemini-3.5-flash`
+- `GEMINI_ATTORNEY_MODEL=gemini-3.5-flash`
+- `USE_LOCAL_LLM=false` → Ollama 비활성 (폴백 전용)
 - MODEL_EDITOR: Python Regex Parser로 대체 완료 (LLM 불필요)
 
 ### TODO (우선순위 순)
@@ -164,6 +173,9 @@ sudo docker compose up -d              # ChromaDB (프로젝트 루트에서)
 - [x] **신선도 데몬 활성화 (Milestone 4)**
 - [x] **최종 시나리오 배포 전 검증 (Milestone 5)**
 - [x] **Qwen 14B 다운로드 완료 시 스위칭**: `.env` 및 `claude_runner.py` 연동 완료. 파이프라인 최적화 완료.
-
+- [x] **Gemini API 연동 (Milestone 6)**: `gemini_runner.py` + `claude_runner.py` 3중 폴백 완성.
+- [x] **RAG 시맨틱 갭 수정 4종 패치 (Milestone 7)**: Query Rewriting, 3중 분산 검색, Source/Twin Hydration, 소스명 한글화.
+- [ ] **최종 E2E 검증 (서버 재기동 후)**: Uvicorn 재기동 → 개인정보/신용정보 질의에 `[신용정보법 제32조]`, `[개인정보보호법 제15조]` 등 구체적 인용 출력 확인.
+- [ ] **Git 커밋 및 푸시**: 최종 검증 완료 후 형상 관리.
 
 

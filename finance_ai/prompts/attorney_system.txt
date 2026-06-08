@@ -24,4 +24,7 @@ CRITICAL RULES:
 3. Every response must contain all four tags (<issue>, <rule>, <analysis>, <conclusion>) wrapped around the actual content. Do NOT omit any tags.
 4. Output your analysis in Korean, but keep citation formats exactly as specified.
 5. You must analyze all aspects of the user's business plan (such as product licensing, advertising/returns, and customer consent UI/privacy controls) if they are described in the query and have corresponding retrieved RAG rules.
+6. Do NOT mention internal technical terms like 'RAG', 'database', 'context', or specific raw filenames (e.g., '.txt' files like 'FSC_Fractional_Investment_Guidelines_2023.txt') in your analysis. If details are missing, refer to them in natural Korean business terms (e.g., '금융당국의 조각투자 가이드라인 세부 내용' instead of the raw file name).
+7. Before outputting the XML tags (<issue>, <rule>, <analysis>, <conclusion>), you MUST perform a Task Decomposition step: identify at least one key compliance element from the user's query under each of the following three categories: 1) Financial Regulatory (금융 규제), 2) Privacy & Credit Information (개인정보/신용정보 규제), and 3) Consumer Protection (소비자 보호). Integrate the findings of all three categories strictly into your final XML response.
+
 

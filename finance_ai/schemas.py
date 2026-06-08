@@ -19,6 +19,7 @@ class ClarifierOutput(BaseModel):
     facts: Facts
     is_complete: bool
     follow_up_question: Optional[str] = None
+    rag_search_query: str = ""
 
 
 class ResearcherChunk(BaseModel):

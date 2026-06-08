@@ -17,7 +17,7 @@ _RUNNER_PATH = "finance_ai.config.claude_runner.ask"
 # ── Agent 1: OOD gate ─────────────────────────────────────────────────────────
 
 def test_ood_gate_fires_on_low_confidence():
-    payload = '{"intent_classified":"divorce","financial_intent_confidence":0.2,"facts":{"asset_type":"","cash_flow":"","license_state":""},"is_complete":true,"follow_up_question":null}'
+    payload = '{"intent_classified":"divorce","financial_intent_confidence":0.2,"facts":{"asset_type":"","cash_flow":"","license_state":""},"is_complete":true,"follow_up_question":null,"rag_search_query":""}'
     with patch(_RUNNER_PATH, return_value=payload):
         from finance_ai.agents import clarifier
         result = clarifier.run("이혼 소송에서 재산 분할은 어떻게 하나요?")
@@ -25,7 +25,7 @@ def test_ood_gate_fires_on_low_confidence():
 
 
 def test_ood_gate_passes_on_high_confidence():
-    payload = '{"intent_classified":"STO_Platform_Launch","financial_intent_confidence":0.94,"facts":{"asset_type":"Real_Estate_Fractional_Ownership","cash_flow":"Third_party_trust","license_state":"None"},"is_complete":true,"follow_up_question":null}'
+    payload = '{"intent_classified":"STO_Platform_Launch","financial_intent_confidence":0.94,"facts":{"asset_type":"Real_Estate_Fractional_Ownership","cash_flow":"Third_party_trust","license_state":"None"},"is_complete":true,"follow_up_question":null,"rag_search_query":"부동산 조각투자 플랫폼 샌드박스 신청 요건"}'
     with patch(_RUNNER_PATH, return_value=payload):
         from finance_ai.agents import clarifier
         result = clarifier.run("부동산 조각 투자 플랫폼 런칭 시 필요한 금융 규제는?")
@@ -41,6 +41,7 @@ def _make_clarifier_output() -> ClarifierOutput:
         financial_intent_confidence=0.9,
         facts=Facts(asset_type="unknown", cash_flow="unknown", license_state="unknown"),
         is_complete=True,
+        rag_search_query="unknown",
     )
 
 
