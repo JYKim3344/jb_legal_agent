@@ -22,6 +22,13 @@ def run(clarifier_output: ClarifierOutput, researcher_output: ResearcherOutput) 
         "specialized_credit_finance_business_act": "여전법",
         "act_on_registration_of_credit_business_and_protection_of_finance_users": "대부업법",
         "banking_act": "은행법",
+        "fsc_sto_guidelines_2024": "금융위 토큰증권 가이드라인",
+        "fsc_sto_guidelines_2024.txt": "금융위 토큰증권 가이드라인",
+        "fsc_fractional_investment_guidelines_2023": "금융위 조각투자 가이드라인",
+        "fsc_fractional_investment_guidelines_2023.txt": "금융위 조각투자 가이드라인",
+        "fpe_consultation_manual.txt": "사모펀드 업무 매뉴얼",
+        "fsc_p2p_guidelines_2023.txt": "금융위 온라인투자연계금융 가이드라인",
+        "fsc_vasp_registration_guidelines.txt": "금융위 가상자산사업자 신고 가이드라인",
     }
     
     def get_korean_source(raw_source: str) -> str:

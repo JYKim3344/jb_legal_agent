@@ -38,7 +38,12 @@ logs/
 Thumbs.db
 
 # public
-public/
 
 # Draft Documents
-docs/*_draft*.md
+docs/expected_benefits_analysis.md
+docs/feature_specification_draft.md
+docs/feature_specification_draft_jb_specialized.md
+docs/future_scalability_plan.md
+docs/mvp_proposal_draft.md
+docs/mvp_proposal_draft_jb_specialized.md
+docs/mvp_proposal_guidelines.md

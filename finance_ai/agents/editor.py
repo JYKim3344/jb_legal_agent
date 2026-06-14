@@ -118,6 +118,13 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
         "여전법": "여전법",
         "대부업법": "대부업법",
         "은행법": "은행법",
+        "fsc_sto_guidelines_2024": "금융위 토큰증권 가이드라인",
+        "fsc_sto_guidelines_2024.txt": "금융위 토큰증권 가이드라인",
+        "fsc_fractional_investment_guidelines_2023": "금융위 조각투자 가이드라인",
+        "fsc_fractional_investment_guidelines_2023.txt": "금융위 조각투자 가이드라인",
+        "fpe_consultation_manual.txt": "사모펀드 업무 매뉴얼",
+        "fsc_p2p_guidelines_2023.txt": "금융위 온라인투자연계금융 가이드라인",
+        "fsc_vasp_registration_guidelines.txt": "금융위 가상자산사업자 신고 가이드라인",
     }
 
     def convert_citation_to_korean(match: re.Match) -> str:
@@ -177,6 +184,14 @@ def run(attorney_output: AttorneyOutput) -> FinalReport:
         "FSC_VASP_Registration_Guidelines.txt": "금융위원회 가상자산사업자 신고 가이드라인",
         "FSC_STO_Guidelines_2024": "금융위원회 토큰증권 가이드라인",
         "FSC_Fractional_Investment_Guidelines_2023": "금융위원회 조각투자 가이드라인",
+        "FSC_STO_GUIDELINES_2024.TXT": "금융위원회 토큰증권 가이드라인",
+        "FSC_STO_GUIDELINES_2024": "금융위원회 토큰증권 가이드라인",
+        "FSC_FRACTIONAL_INVESTMENT_GUIDELINES_2023.TXT": "금융위원회 조각투자 가이드라인",
+        "FSC_FRACTIONAL_INVESTMENT_GUIDELINES_2023": "금융위원회 조각투자 가이드라인",
+        "FSC_P2P_GUIDELINES_2023.TXT": "금융위원회 온라인투자연계금융 가이드라인",
+        "FSC_P2P_GUIDELINES_2023": "금융위원회 온라인투자연계금융 가이드라인",
+        "FSC_VASP_REGISTRATION_GUIDELINES.TXT": "금융위원회 가상자산사업자 신고 가이드라인",
+        "FSC_VASP_REGISTRATION_GUIDELINES": "금융위원회 가상자산사업자 신고 가이드라인",
         "RAG 제공 정보의 한계": "제공 자료의 한계",
         "RAG 컨텍스트": "검토 자료",
         "RAG 문서": "검토 법령 및 규정 자료",
